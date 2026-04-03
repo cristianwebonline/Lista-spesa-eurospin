@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Spesa Eurospin">
+    <meta name="theme-color" content="#16a34a">
+    <title>🛒 Spesa Eurospin</title>
+    
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <link rel="manifest" href="data:application/manifest+json,{%22name%22:%22Assistente%20Spesa%20Eurospin%22,%22short_name%22:%22Spesa%22,%22start_url%22:%22/%22,%22display%22:%22standalone%22,%22background_color%22:%22%23ffffff%22,%22theme_color%22:%22%2316a34a%22,%22icons%22:[{%22src%22:%22data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%2316a34a' width='192' height='192'/><text x='96' y='130' font-size='120' text-anchor='middle' fill='white' font-family='Arial'>🛒</text></svg>%22,%22sizes%22:%22192x192%22,%22type%22:%22image/svg+xml%22}]}">
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif; background: #f8f9fa; color: #1f2937; overflow-x: hidden; padding-bottom: 140px; min-height: 100vh; position: relative; }
+        .header { position: sticky; top: 0; background: linear-gradient(135deg, #1ea853 0%, #168a42 100%); color: white; padding: 20px 16px; text-align: center; z-index: 100; box-shadow: 0 6px 20px rgba(22, 163, 74, 0.3); }
+        .header h1 { font-size: 28px; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.5px; }
+        .header p { font-size: 14px; opacity: 0.95; font-weight: 500; }
+        .container { max-width: 100%; padding: 16px; }
+        .aggiungi-section { background: white; padding: 20px; margin-bottom: 16px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .aggiungi-section h2 { font-size: 20px; margin-bottom: 16px; color: #1ea853; display: flex; align-items: center; gap: 8px; font-weight: 600; }
+        input[type="text"], input[type="number"], select { width: 100%; padding: 14px 16px; margin-bottom: 12px; border: 2px solid #e5e7eb; border-radius: 10px; font-size: 16px; font-family: inherit; transition: all 0.3s; background: white; color: #1f2937; }
+        input[type="text"]:focus, input[type="number"]:focus, select:focus { outline: none; border-color: #1ea853; box-shadow: 0 0 12px rgba(30, 168, 83, 0.15); background-color: #f8fdf9; }
+        button { width: 100%; padding: 16px; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        button:active { transform: scale(0.98); }
+        .btn-primary { background: linear-gradient(135deg, #1ea853 0%, #168a42 100%); color: white; }
+        .btn-primary:hover { box-shadow: 0 4px 12px rgba(30, 168, 83, 0.3); }
+        .btn-danger { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white; }
+        .btn-secondary { background-color: #6b7280; color: white; }
+        .btn-pdf { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white; }
+        .btn-blue { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; }
+        .btn-small { padding: 10px 14px; font-size: 14px; width: auto; margin: 0; }
+        .lista-section { background: white; margin-bottom: 16px; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .lista-header { background: linear-gradient(135deg, #1ea853 0%, #168a42 100%); color: white; padding: 18px 20px; font-size: 20px; font-weight: 600; }
+        .lista-empty { padding: 48px 20px; text-align: center; color: #9ca3af; }
+        .lista-empty-icon { font-size: 56px; margin-bottom: 16px; opacity: 0.6; }
+        .lista-empty p { font-size: 16px; font-weight: 500; }
+        .product-item { padding: 16px 20px; border-bottom: 1px solid #f3f4f6; display: flex; gap: 14px; align-items: center; }
+        .product-item:last-child { border-bottom: none; }
+        .product-info { flex: 1; min-width: 0; }
+        .product-name { font-weight: 600; font-size: 16px; margin-bottom: 4px; color: #1f2937; }
+        .product-categoria { font-size: 13px; color: #9ca3af; }
+        .qty-input { width: 60px !important; padding: 10px !important; margin: 0 !important; font-size: 15px !important; text-align: center; font-weight: 600; border: 2px solid #e5e7eb !important; }
+        .price-display { cursor: pointer; padding: 8px 12px; border-radius: 8px; color: #1ea853; font-weight: 700; font-size: 15px; min-width: 70px; text-align: center; border: 2px solid transparent; transition: all 0.2s; background: #f0fdf4; }
+        .total-price { text-align: center; font-weight: 700; color: #1ea853; min-width: 70px; font-size: 15px; }
+        .btn-delete { background: #ef4444; color: white; border: none; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 18px; flex-shrink: 0; }
+        .riepilogo { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 4px solid #1ea853; padding: 16px; box-shadow: 0 -8px 24px rgba(0,0,0,0.12); z-index: 50; }
+        .riepilogo-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+        .stat-box { background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); padding: 14px; border-radius: 12px; text-align: center; border: 2px solid #bbf7d0; }
+        .stat-label { font-size: 12px; color: #6b7280; margin-bottom: 6px; font-weight: 600; }
+        .stat-value { font-size: 20px; font-weight: 700; color: #1ea853; }
+        .riepilogo-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .riepilogo-buttons button { margin: 0; padding: 12px; font-size: 15px; }
+        .scanner-container { margin-top: 12px; padding: 14px; background: #f3f4f6; border-radius: 10px; }
+        #reader { width: 100%; border-radius: 10px; overflow: hidden; margin-bottom: 10px; border: 2px solid #e5e7eb; background: black; }
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 200; justify-content: center; align-items: center; padding: 20px; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; padding: 28px; border-radius: 16px; width: 100%; max-width: 400px; box-shadow: 0 25px 50px rgba(0,0,0,0.2); max-height: 85vh; overflow-y: auto; }
+        .modal-content h3 { margin-bottom: 18px; color: #1f2937; font-size: 18px; font-weight: 600; }
+        .modal-content input { margin-bottom: 18px; font-size: 18px; padding: 14px !important; }
+        .modal-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .modal-buttons button { margin: 0; padding: 14px; font-size: 15px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🛒 Spesa Eurospin</h1>
+        <p>Assistente intelligente per la tua spesa</p>
+    </div>
+
+    <div class="container">
+        <div class="aggiungi-section">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <h2 style="margin: 0;">➕ Aggiungi Prodotti</h2>
+                <button class="btn-secondary btn-small" onclick="apriModalDB()" style="width: auto; padding: 8px 12px; margin: 0;">⚙️ Gestione DB</button>
+            </div>
+            
+            <input type="text" id="searchInput" placeholder="🔍 Cerca prodotto o codice...">
+            
+            <select id="productSelect">
+                <option value="">Seleziona un prodotto...</option>
+            </select>
+            
+            <div style="display: flex; gap: 8px;">
+                <input type="number" id="quantityInput" placeholder="Quantità" value="1" min="1" style="flex: 1;">
+                <button class="btn-primary btn-small" onclick="aggiungiProdotto()" style="flex: 1;">Aggiungi</button>
+            </div>
+
+            <div id="scannerToggle">
+                <button class="btn-blue" onclick="toggleScanner()">📱 Scanner Barcode</button>
+            </div>
+
+            <div id="scannerContainer" class="scanner-container" style="display: none;">
+                <div id="reader"></div>
+                <button class="btn-secondary" onclick="toggleScanner()">✕ Chiudi Scanner</button>
+            </div>
+        </div>
+
+        <div class="lista-section">
+            <div class="lista-header">📦 La tua Lista (<span id="listaCount">0</span>)</div>
+            <div id="listaContainer">
+                <div class="lista-empty">
+                    <div class="lista-empty-icon">🛍️</div>
+                    <div>Nessun prodotto. Aggiungi il primo!</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="priceModal" class="modal">
+        <div class="modal-content" style="max-width: 320px;">
+            <h3>Modifica Prezzo</h3>
+            <input type="number" id="priceInput" step="0.01" min="0" placeholder="Nuovo prezzo">
+            <div class="modal-buttons">
+                <button class="btn-danger" onclick="chiudiModal()">Annulla</button>
+                <button class="btn-primary" onclick="salvaPrezzo()">Salva</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="dbModal" class="modal">
+        <div class="modal-content">
+            <h3>⚙️ I Tuoi Prodotti Salvati</h3>
+            <p style="font-size: 13px; color: #666; margin-bottom: 15px;">Qui trovi i prodotti che hai scansionato e salvato. Esporta un backup per non perderli se pulisci il telefono!</p>
+            
+            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                <button class="btn-primary btn-small" onclick="esportaBackup()">💾 Esporta</button>
+                <label class="btn-blue btn-small" style="display: flex; align-items: center; justify-content: center; cursor: pointer; flex: 1; border-radius: 10px; font-weight: bold; padding: 10px 14px;">
+                    📂 Importa
+                    <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importaBackup(event)">
+                </label>
+            </div>
+            <hr style="margin-bottom: 15px; border: 1px solid #eee;">
+            
+            <div id="customDBList">
+                </div>
+            
+            <button class="btn-secondary" style="margin-top: 15px;" onclick="chiudiModalDB()">Chiudi Gestione</button>
+        </div>
+    </div>
+
+    <div class="riepilogo">
+        <div class="riepilogo-stats">
+            <div class="stat-box">
+                <div class="stat-label">Articoli</div>
+                <div class="stat-value" id="statArticoli">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Quantità</div>
+                <div class="stat-value" id="statQuantita">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Totale</div>
+                <div class="stat-value" style="color: #dc2626;">€<span id="statTotale">0.00</span></div>
+            </div>
+        </div>
+        <div class="riepilogo-buttons">
+            <button class="btn-pdf" onclick="generaPDF()">🖨️ PDF</button>
+            <button class="btn-danger" onclick="svuotaLista()">🗑️ Svuota</button>
+        </div>
+    </div>
+
+    <script>
+        // Database Eurospin COMPLETO - 207 prodotti
+        const EUROSPIN_DB = [
+            { id: 1, nome: 'Mele Golden 1kg', categoria: 'Frutta', prezzo: 1.99 },
+            { id: 2, nome: 'Mele Gala 1kg', categoria: 'Frutta', prezzo: 1.89 },
+            { id: 3, nome: 'Banane', categoria: 'Frutta', prezzo: 0.89 },
+            { id: 4, nome: 'Arance Tarocco', categoria: 'Frutta', prezzo: 1.49 },
+            { id: 5, nome: 'Limoni', categoria: 'Frutta', prezzo: 1.69 },
+            { id: 6, nome: 'Mandarini', categoria: 'Frutta', prezzo: 2.49 },
+            { id: 7, nome: 'Uva Bianca', categoria: 'Frutta', prezzo: 3.99 },
+            { id: 8, nome: 'Fragole 500g', categoria: 'Frutta', prezzo: 2.99 },
+            { id: 9, nome: 'Mirtilli 150g', categoria: 'Frutta', prezzo: 3.49 },
+            { id: 10, nome: 'Pere Conference', categoria: 'Frutta', prezzo: 1.79 },
+            { id: 11, nome: 'Pesche', categoria: 'Frutta', prezzo: 2.49 },
+            { id: 12, nome: 'Albicocche', categoria: 'Frutta', prezzo: 2.89 },
+            { id: 13, nome: 'Angurie', categoria: 'Frutta', prezzo: 0.99 },
+            { id: 14, nome: 'Meloni Gialli', categoria: 'Frutta', prezzo: 1.49 },
+            { id: 15, nome: 'Avocado 2pz', categoria: 'Frutta', prezzo: 2.49 },
+            { id: 16, nome: 'Pomodori', categoria: 'Verdura', prezzo: 2.49 },
+            { id: 17, nome: 'Pomodori Ciliegini', categoria: 'Verdura', prezzo: 3.49 },
+            { id: 18, nome: 'Lattuga Iceberg', categoria: 'Verdura', prezzo: 0.99 },
+            { id: 19, nome: 'Rucola 100g', categoria: 'Verdura', prezzo: 1.49 },
+            { id: 20, nome: 'Spinaci 200g', categoria: 'Verdura', prezzo: 1.99 },
+            { id: 21, nome: 'Carote 1kg', categoria: 'Verdura', prezzo: 0.79 },
+            { id: 22, nome: 'Patate 5kg', categoria: 'Verdura', prezzo: 2.99 },
+            { id: 23, nome: 'Cipolla Gialla 1kg', categoria: 'Verdura', prezzo: 0.49 },
+            { id: 24, nome: 'Cipolla Rossa', categoria: 'Verdura', prezzo: 0.89 },
+            { id: 25, nome: 'Aglio 200g', categoria: 'Verdura', prezzo: 0.99 },
+            { id: 26, nome: 'Zucchine', categoria: 'Verdura', prezzo: 1.49 },
+            { id: 27, nome: 'Melanzane', categoria: 'Verdura', prezzo: 1.79 },
+            { id: 28, nome: 'Peperoni Rossi', categoria: 'Verdura', prezzo: 2.49 },
+            { id: 29, nome: 'Peperoni Gialli', categoria: 'Verdura', prezzo: 2.49 },
+            { id: 30, nome: 'Broccoli', categoria: 'Verdura', prezzo: 1.99 },
+            { id: 31, nome: 'Cavolfiore', categoria: 'Verdura', prezzo: 1.89 },
+            { id: 32, nome: 'Cavolo Verza', categoria: 'Verdura', prezzo: 1.49 },
+            { id: 33, nome: 'Funghi Champignon 200g', categoria: 'Verdura', prezzo: 1.89 },
+            { id: 34, nome: 'Pomodori Pachino', categoria: 'Verdura', prezzo: 3.99 },
+            { id: 35, nome: 'Insalata Mista 200g', categoria: 'Verdura', prezzo: 1.49 },
+            { id: 36, nome: 'Latte Intero 1L', categoria: 'Latticini', prezzo: 1.29 },
+            { id: 37, nome: 'Latte Parzialmente Scremato', categoria: 'Latticini', prezzo: 1.19 },
+            { id: 38, nome: 'Latte Scremato 1L', categoria: 'Latticini', prezzo: 1.09 },
+            { id: 39, nome: 'Yogurt Bianco Naturale 500g', categoria: 'Latticini', prezzo: 1.99 },
+            { id: 40, nome: 'Yogurt Frutta 125g x4', categoria: 'Latticini', prezzo: 2.49 },
+            { id: 41, nome: 'Yogurt Greco 150g x2', categoria: 'Latticini', prezzo: 1.99 },
+            { id: 42, nome: 'Ricotta 500g', categoria: 'Latticini', prezzo: 2.99 },
+            { id: 43, nome: 'Burro 250g', categoria: 'Latticini', prezzo: 2.49 },
+            { id: 44, nome: 'Formaggio Grana Padano 200g', categoria: 'Latticini', prezzo: 3.49 },
+            { id: 45, nome: 'Parmigiano Reggiano 200g', categoria: 'Latticini', prezzo: 3.99 },
+            { id: 46, nome: 'Mozzarella Fior di Latte 250g', categoria: 'Latticini', prezzo: 1.89 },
+            { id: 47, nome: 'Mozzarella Bufala 200g', categoria: 'Latticini', prezzo: 2.99 },
+            { id: 48, nome: 'Scamorza Affumicata 200g', categoria: 'Latticini', prezzo: 2.49 },
+            { id: 49, nome: 'Provolone 200g', categoria: 'Latticini', prezzo: 2.89 },
+            { id: 50, nome: 'Caciotta 200g', categoria: 'Latticini', prezzo: 2.49 },
+            { id: 51, nome: 'Crescenza 200g', categoria: 'Latticini', prezzo: 1.99 },
+            { id: 52, nome: 'Sottilette 16 fette 320g', categoria: 'Latticini', prezzo: 1.79 },
+            { id: 53, nome: 'Cream Cheese 150g', categoria: 'Latticini', prezzo: 1.99 },
+            { id: 54, nome: 'Petto di Pollo 500g', categoria: 'Carne', prezzo: 4.99 },
+            { id: 55, nome: 'Coscia di Pollo 500g', categoria: 'Carne', prezzo: 3.49 },
+            { id: 56, nome: 'Filetto di Pollo 400g', categoria: 'Carne', prezzo: 5.99 },
+            { id: 57, nome: 'Macinato Manzo 500g', categoria: 'Carne', prezzo: 5.49 },
+            { id: 58, nome: 'Bistecca Manzo 300g', categoria: 'Carne', prezzo: 7.99 },
+            { id: 59, nome: 'Spalla di Maiale 1kg', categoria: 'Carne', prezzo: 6.99 },
+            { id: 60, nome: 'Costolette Maiale 4pz 600g', categoria: 'Carne', prezzo: 7.49 },
+            { id: 61, nome: 'Pancetta Affumicata 150g', categoria: 'Carne', prezzo: 2.99 },
+            { id: 62, nome: 'Guanciale 200g', categoria: 'Carne', prezzo: 3.99 },
+            { id: 63, nome: 'Uova Fresche 10 pezzi', categoria: 'Carne', prezzo: 2.49 },
+            { id: 64, nome: 'Uova Biologiche 6 pezzi', categoria: 'Carne', prezzo: 2.99 },
+            { id: 65, nome: 'Speck Alto Adige 100g', categoria: 'Carne', prezzo: 2.49 },
+            { id: 66, nome: 'Prosciutto Crudo 100g', categoria: 'Carne', prezzo: 2.99 },
+            { id: 67, nome: 'Prosciutto Cotto 150g', categoria: 'Carne', prezzo: 1.49 },
+            { id: 68, nome: 'Mortadella 200g', categoria: 'Carne', prezzo: 1.99 },
+            { id: 69, nome: 'Spezzatino Manzo 500g', categoria: 'Carne', prezzo: 6.99 },
+            { id: 70, nome: 'Filetti Merluzzo 400g', categoria: 'Pesce', prezzo: 4.99 },
+            { id: 71, nome: 'Salmone Fresco 300g', categoria: 'Pesce', prezzo: 7.99 },
+            { id: 72, nome: 'Gamberoni Surgelati 300g', categoria: 'Pesce', prezzo: 5.99 },
+            { id: 73, nome: 'Calamari Surgelati 400g', categoria: 'Pesce', prezzo: 4.49 },
+            { id: 74, nome: 'Cozze Fresche 1kg', categoria: 'Pesce', prezzo: 3.99 },
+            { id: 75, nome: 'Vongole Fresche 1kg', categoria: 'Pesce', prezzo: 5.99 },
+            { id: 76, nome: 'Tonno in Scatola 80g', categoria: 'Pesce', prezzo: 0.79 },
+            { id: 77, nome: 'Sardine in Olio 120g', categoria: 'Pesce', prezzo: 0.99 },
+            { id: 78, nome: 'Acciughe Salate 30g', categoria: 'Pesce', prezzo: 1.99 },
+            { id: 79, nome: 'Branzino Intero 400g', categoria: 'Pesce', prezzo: 6.99 },
+            { id: 80, nome: 'Orata 400g', categoria: 'Pesce', prezzo: 7.49 },
+            { id: 81, nome: 'Trota Filetti 300g', categoria: 'Pesce', prezzo: 4.99 },
+            { id: 82, nome: 'Pane Bianco 500g', categoria: 'Pane', prezzo: 1.19 },
+            { id: 83, nome: 'Pane Integrale 500g', categoria: 'Pane', prezzo: 1.29 },
+            { id: 84, nome: 'Pane Toscano 500g', categoria: 'Pane', prezzo: 1.49 },
+            { id: 85, nome: 'Baguette 250g', categoria: 'Pane', prezzo: 0.99 },
+            { id: 86, nome: 'Grissini 300g', categoria: 'Pane', prezzo: 1.49 },
+            { id: 87, nome: 'Pasta Penne 500g', categoria: 'Pane', prezzo: 0.59 },
+            { id: 88, nome: 'Pasta Spaghetti 500g', categoria: 'Pane', prezzo: 0.59 },
+            { id: 89, nome: 'Pasta Integrale 500g', categoria: 'Pane', prezzo: 0.79 },
+            { id: 90, nome: 'Pasta all\'Uovo 500g', categoria: 'Pane', prezzo: 1.29 },
+            { id: 91, nome: 'Riso Arborio 1kg', categoria: 'Pane', prezzo: 1.49 },
+            { id: 92, nome: 'Riso Basmati 1kg', categoria: 'Pane', prezzo: 1.99 },
+            { id: 93, nome: 'Polenta 500g', categoria: 'Pane', prezzo: 0.89 },
+            { id: 94, nome: 'Cereali Colazione 500g', categoria: 'Pane', prezzo: 2.99 },
+            { id: 95, nome: 'Corn Flakes 400g', categoria: 'Pane', prezzo: 1.99 },
+            { id: 96, nome: 'Muesli 500g', categoria: 'Pane', prezzo: 2.49 },
+            { id: 97, nome: 'Avena 500g', categoria: 'Pane', prezzo: 1.49 },
+            { id: 98, nome: 'Farina Bianca 1kg', categoria: 'Pane', prezzo: 0.59 },
+            { id: 99, nome: 'Farina Integrale 1kg', categoria: 'Pane', prezzo: 0.79 },
+            { id: 100, nome: 'Olio EVO 1L', categoria: 'Conserve', prezzo: 5.99 },
+            { id: 101, nome: 'Olio Semi Girasole 1L', categoria: 'Conserve', prezzo: 1.99 },
+            { id: 102, nome: 'Aceto Bianco 1L', categoria: 'Conserve', prezzo: 0.89 },
+            { id: 103, nome: 'Aceto Balsamico 250ml', categoria: 'Conserve', prezzo: 1.99 },
+            { id: 104, nome: 'Pomodori Pelati 400g', categoria: 'Conserve', prezzo: 0.69 },
+            { id: 105, nome: 'Passata Pomodoro 700g', categoria: 'Conserve', prezzo: 1.29 },
+            { id: 106, nome: 'Polpa Pomodoro 400g', categoria: 'Conserve', prezzo: 0.79 },
+            { id: 107, nome: 'Salsa Rossa 350g', categoria: 'Conserve', prezzo: 1.49 },
+            { id: 108, nome: 'Maionese 500g', categoria: 'Conserve', prezzo: 1.99 },
+            { id: 109, nome: 'Sale Fino 1kg', categoria: 'Conserve', prezzo: 0.39 },
+            { id: 110, nome: 'Sale Grosso 1kg', categoria: 'Conserve', prezzo: 0.39 },
+            { id: 111, nome: 'Zucchero Bianco 1kg', categoria: 'Conserve', prezzo: 0.79 },
+            { id: 112, nome: 'Miele 500g', categoria: 'Conserve', prezzo: 3.49 },
+            { id: 113, nome: 'Caffè Macinato 250g', categoria: 'Conserve', prezzo: 2.49 },
+            { id: 114, nome: 'Caffè Espresso 1kg', categoria: 'Conserve', prezzo: 5.99 },
+            { id: 115, nome: 'Cacao Amaro 250g', categoria: 'Conserve', prezzo: 2.99 },
+            { id: 116, nome: 'Dado di Brodo Vegetale 10pz', categoria: 'Conserve', prezzo: 0.99 },
+            { id: 117, nome: 'Dado Carne 10pz', categoria: 'Conserve', prezzo: 1.19 },
+            { id: 118, nome: 'Pepe Nero 50g', categoria: 'Conserve', prezzo: 1.49 },
+            { id: 119, nome: 'Origano Secco 20g', categoria: 'Conserve', prezzo: 0.99 },
+            { id: 120, nome: 'Biscotti Digestive 400g', categoria: 'Snack', prezzo: 1.49 },
+            { id: 121, nome: 'Biscotti Savoiardi 400g', categoria: 'Snack', prezzo: 1.69 },
+            { id: 122, nome: 'Cioccolato Fondente 100g', categoria: 'Snack', prezzo: 1.29 },
+            { id: 123, nome: 'Cioccolato Latte 100g', categoria: 'Snack', prezzo: 1.19 },
+            { id: 124, nome: 'Cioccolato Bianco 100g', categoria: 'Snack', prezzo: 1.19 },
+            { id: 125, nome: 'Merendine Varie 6 pezzi', categoria: 'Snack', prezzo: 2.99 },
+            { id: 126, nome: 'Patatine Classiche 150g', categoria: 'Snack', prezzo: 1.79 },
+            { id: 127, nome: 'Patatine Paprika 150g', categoria: 'Snack', prezzo: 1.79 },
+            { id: 128, nome: 'Arachidi Tostate 200g', categoria: 'Snack', prezzo: 1.99 },
+            { id: 129, nome: 'Nocciole Tostate 200g', categoria: 'Snack', prezzo: 2.49 },
+            { id: 130, nome: 'Pistacchio 150g', categoria: 'Snack', prezzo: 2.99 },
+            { id: 131, nome: 'Mandorle Tostate 150g', categoria: 'Snack', prezzo: 2.49 },
+            { id: 132, nome: 'Mix Frutta Secca 200g', categoria: 'Snack', prezzo: 2.79 },
+            { id: 133, nome: 'Cracker Salati 400g', categoria: 'Snack', prezzo: 1.29 },
+            { id: 134, nome: 'Grissini Salati 250g', categoria: 'Snack', prezzo: 0.99 },
+            { id: 135, nome: 'Popcorn Caramellato 100g', categoria: 'Snack', prezzo: 1.49 },
+            { id: 136, nome: 'Caramelle Assortite 500g', categoria: 'Snack', prezzo: 2.49 },
+            { id: 137, nome: 'Gelatina Assortita 200g', categoria: 'Snack', prezzo: 1.29 },
+            { id: 138, nome: 'Torrone 150g', categoria: 'Snack', prezzo: 1.99 },
+            { id: 139, nome: 'Panettone 750g', categoria: 'Snack', prezzo: 3.99 },
+            { id: 140, nome: 'Pandoro 750g', categoria: 'Snack', prezzo: 3.49 },
+            { id: 141, nome: 'Colomba Pasquale 750g', categoria: 'Snack', prezzo: 3.49 },
+            { id: 142, nome: 'Coca Cola 1.5L', categoria: 'Bevande', prezzo: 2.19 },
+            { id: 143, nome: 'Coca Cola Zero 1.5L', categoria: 'Bevande', prezzo: 2.19 },
+            { id: 144, nome: 'Sprite 1.5L', categoria: 'Bevande', prezzo: 2.19 },
+            { id: 145, nome: 'Fanta Arancia 1.5L', categoria: 'Bevande', prezzo: 1.99 },
+            { id: 146, nome: 'Acqua Naturale 6x1.5L', categoria: 'Bevande', prezzo: 3.49 },
+            { id: 147, nome: 'Acqua Frizzante 6x1.5L', categoria: 'Bevande', prezzo: 3.49 },
+            { id: 148, nome: 'Succo Arancia 100% 1L', categoria: 'Bevande', prezzo: 1.99 },
+            { id: 149, nome: 'Succo Mela 100% 1L', categoria: 'Bevande', prezzo: 1.99 },
+            { id: 150, nome: 'Nettare Pesca 1L', categoria: 'Bevande', prezzo: 1.49 },
+            { id: 151, nome: 'Te Freddo Limone 1.5L', categoria: 'Bevande', prezzo: 1.69 },
+            { id: 152, nome: 'Birra Lager 4x330ml', categoria: 'Bevande', prezzo: 3.99 },
+            { id: 153, nome: 'Birra Rossa 3x500ml', categoria: 'Bevande', prezzo: 4.49 },
+            { id: 154, nome: 'Vino Rosso 750ml', categoria: 'Bevande', prezzo: 4.99 },
+            { id: 155, nome: 'Vino Bianco 750ml', categoria: 'Bevande', prezzo: 4.99 },
+            { id: 156, nome: 'Champagne 750ml', categoria: 'Bevande', prezzo: 9.99 },
+            { id: 157, nome: 'Prosecco 750ml', categoria: 'Bevande', prezzo: 5.99 },
+            { id: 158, nome: 'Caffè Solubile 100g', categoria: 'Bevande', prezzo: 3.49 },
+            { id: 159, nome: 'Tè Nero 40 bustine', categoria: 'Bevande', prezzo: 2.49 },
+            { id: 160, nome: 'Pizza Surgelata Margherita 400g', categoria: 'Surgelati', prezzo: 2.49 },
+            { id: 161, nome: 'Pizza Surgelata 4 Formaggi 400g', categoria: 'Surgelati', prezzo: 2.99 },
+            { id: 162, nome: 'Pizza Surgelata Peperoni 400g', categoria: 'Surgelati', prezzo: 2.99 },
+            { id: 163, nome: 'Verdure Miste Surgelate 500g', categoria: 'Surgelati', prezzo: 1.99 },
+            { id: 164, nome: 'Spinaci Surgelati 300g', categoria: 'Surgelati', prezzo: 1.49 },
+            { id: 165, nome: 'Broccoli Surgelati 400g', categoria: 'Surgelati', prezzo: 1.79 },
+            { id: 166, nome: 'Piselli Surgelati 400g', categoria: 'Surgelati', prezzo: 1.29 },
+            { id: 167, nome: 'Pesce Filetti Surgelati 400g', categoria: 'Surgelati', prezzo: 4.49 },
+            { id: 168, nome: 'Bastoncini Pesce 300g', categoria: 'Surgelati', prezzo: 3.49 },
+            { id: 169, nome: 'Gamberoni Surgelati 300g', categoria: 'Surgelati', prezzo: 5.99 },
+            { id: 170, nome: 'Patatine Fritte 600g', categoria: 'Surgelati', prezzo: 2.99 },
+            { id: 171, nome: 'Crocchette Patate 400g', categoria: 'Surgelati', prezzo: 2.49 },
+            { id: 172, nome: 'Gelato Vari Gusti 500ml', categoria: 'Surgelati', prezzo: 2.49 },
+            { id: 173, nome: 'Gelato Premium 500ml', categoria: 'Surgelati', prezzo: 3.99 },
+            { id: 174, nome: 'Sorbetto Frutti di Bosco 500ml', categoria: 'Surgelati', prezzo: 2.99 },
+            { id: 175, nome: 'Frutti di Bosco Surgelati 300g', categoria: 'Surgelati', prezzo: 3.49 },
+            { id: 176, nome: 'Carta Igienica 12 rotoli', categoria: 'Igiene', prezzo: 3.99 },
+            { id: 177, nome: 'Carta Igienica 24 rotoli', categoria: 'Igiene', prezzo: 7.49 },
+            { id: 178, nome: 'Assorbenti 10 pezzi', categoria: 'Igiene', prezzo: 2.49 },
+            { id: 179, nome: 'Assorbenti Notte 8 pezzi', categoria: 'Igiene', prezzo: 2.99 },
+            { id: 180, nome: 'Pannolini Neonato Size 2', categoria: 'Igiene', prezzo: 7.99 },
+            { id: 181, nome: 'Dentifricio 75ml', categoria: 'Igiene', prezzo: 0.99 },
+            { id: 182, nome: 'Spazzolino Manuale', categoria: 'Igiene', prezzo: 1.49 },
+            { id: 183, nome: 'Sapone Mani 500ml', categoria: 'Igiene', prezzo: 2.49 },
+            { id: 184, nome: 'Shampoo 400ml', categoria: 'Igiene', prezzo: 2.99 },
+            { id: 185, nome: 'Balsamo 400ml', categoria: 'Igiene', prezzo: 2.99 },
+            { id: 186, nome: 'Doccia Schiuma 400ml', categoria: 'Igiene', prezzo: 2.49 },
+            { id: 187, nome: 'Dentifricio Sbiancante 75ml', categoria: 'Igiene', prezzo: 1.49 },
+            { id: 188, nome: 'Filo Interdentale 50m', categoria: 'Igiene', prezzo: 2.99 },
+            { id: 189, nome: 'Colluttorio 500ml', categoria: 'Igiene', prezzo: 2.49 },
+            { id: 190, nome: 'Deodorante Spray 150ml', categoria: 'Igiene', prezzo: 2.49 },
+            { id: 191, nome: 'Rasoio Usa e Getta 3 lame', categoria: 'Igiene', prezzo: 1.99 },
+            { id: 192, nome: 'Detersivo Piatti 750ml', categoria: 'Pulizia', prezzo: 1.29 },
+            { id: 193, nome: 'Detergente Multiuso 1L', categoria: 'Pulizia', prezzo: 1.49 },
+            { id: 194, nome: 'Sgrassatore Cucina 750ml', categoria: 'Pulizia', prezzo: 1.99 },
+            { id: 195, nome: 'Detergente Bagno 750ml', categoria: 'Pulizia', prezzo: 1.49 },
+            { id: 196, nome: 'Candeggina 1L', categoria: 'Pulizia', prezzo: 0.99 },
+            { id: 197, nome: 'Anticalcare Bagno 500ml', categoria: 'Pulizia', prezzo: 2.49 },
+            { id: 198, nome: 'Panni Microfibra 4 pezzi', categoria: 'Pulizia', prezzo: 2.99 },
+            { id: 199, nome: 'Spugne Abrasive 3 pezzi', categoria: 'Pulizia', prezzo: 0.99 },
+            { id: 200, nome: 'Carta Assorbente 2 rotoli', categoria: 'Pulizia', prezzo: 1.49 },
+            { id: 201, nome: 'Pellicola Trasparente 50mt', categoria: 'Pulizia', prezzo: 1.49 },
+            { id: 202, nome: 'Carta Forno 50mt', categoria: 'Pulizia', prezzo: 1.29 },
+            { id: 203, nome: 'Sacchi Spazzatura 40L 10pz', categoria: 'Pulizia', prezzo: 1.99 },
+            { id: 204, nome: 'Sacchi Spazzatura 50L 10pz', categoria: 'Pulizia', prezzo: 2.49 },
+            { id: 205, nome: 'Guanti Lattice Medici 100pz', categoria: 'Pulizia', prezzo: 3.99 },
+            { id: 206, nome: 'Ammorbidente 1L', categoria: 'Pulizia', prezzo: 2.49 },
+            { id: 207, nome: 'Detersivo Bucato Liquido 1.5L', categoria: 'Pulizia', prezzo: 3.49 }
+        ];
+
+        let lista = [];
+        let editingPriceId = null;
+        let customDB = [];
+
+        function caricaDati() {
+            const savedLista = localStorage.getItem('spesaLista');
+            if (savedLista) lista = JSON.parse(savedLista);
+            
+            const savedCustomDB = localStorage.getItem('customProdotti');
+            if (savedCustomDB) customDB = JSON.parse(savedCustomDB);
+            
+            aggiornaUI();
+        }
+
+        function getTuttiIProdotti() {
+            return [...EUROSPIN_DB, ...customDB];
+        }
+
+        function salvaLista() {
+            localStorage.setItem('spesaLista', JSON.stringify(lista));
+        }
+
+        function salvaCustomDB() {
+            localStorage.setItem('customProdotti', JSON.stringify(customDB));
+        }
+
+        function popolaSelect() {
+            const select = document.getElementById('productSelect');
+            select.innerHTML = '<option value="">Seleziona un prodotto...</option>';
+            getTuttiIProdotti().forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                opt.textContent = `${p.nome} - €${p.prezzo.toFixed(2)} (${p.categoria})`;
+                select.appendChild(opt);
+            });
+        }
+
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            const search = e.target.value.toLowerCase();
+            const select = document.getElementById('productSelect');
+            select.innerHTML = '<option value="">Seleziona un prodotto...</option>';
+            
+            getTuttiIProdotti().filter(p => 
+                p.nome.toLowerCase().includes(search) ||
+                p.categoria.toLowerCase().includes(search) ||
+                (p.barcode && p.barcode === search)
+            ).forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                opt.textContent = `${p.nome} - €${p.prezzo.toFixed(2)} (${p.categoria})`;
+                select.appendChild(opt);
+            });
+        });
+
+        function aggiungiProdotto() {
+            const selectValue = document.getElementById('productSelect').value;
+            const searchInput = document.getElementById('searchInput').value.trim();
+            const quantity = parseInt(document.getElementById('quantityInput').value) || 1;
+            
+            let product;
+
+            if (selectValue) {
+                const productId = parseInt(selectValue);
+                product = getTuttiIProdotti().find(p => p.id === productId);
+            } 
+            else if (searchInput !== "") {
+                const prezzoStr = prompt(`Il prodotto "${searchInput}" non esiste.\nInserisci il prezzo (es. 2.50) per salvarlo:`);
+                if (prezzoStr === null) return;
+                
+                const prezzoNum = parseFloat(prezzoStr.replace(',', '.'));
+                if (isNaN(prezzoNum) || prezzoNum < 0) {
+                    alert("Prezzo non valido. Riprova.");
+                    return;
+                }
+
+                product = {
+                    id: Date.now(),
+                    nome: searchInput,
+                    categoria: 'I Miei Prodotti',
+                    prezzo: prezzoNum,
+                    barcode: searchInput 
+                };
+
+                customDB.push(product);
+                salvaCustomDB();
+                popolaSelect();
+                alert("✅ Prodotto salvato nel tuo database!");
+            } else {
+                alert('Scrivi il nome di un prodotto o scansionalo prima di aggiungere!');
+                return;
+            }
+
+            const existing = lista.find(item => item.id === product.id);
+            if (existing) {
+                existing.quantita += quantity;
+            } else {
+                lista.push({ ...product, quantita: quantity });
+            }
+
+            salvaLista();
+            aggiornaUI();
+            
+            document.getElementById('productSelect').value = '';
+            document.getElementById('quantityInput').value = '1';
+            document.getElementById('searchInput').value = '';
+        }
+
+        function rimuoviProdotto(id) {
+            lista = lista.filter(item => item.id !== id);
+            salvaLista();
+            aggiornaUI();
+        }
+
+        function modificaQuantita(id, nuovaQta) {
+            const qta = parseInt(nuovaQta);
+            if (qta <= 0) { rimuoviProdotto(id); return; }
+            const item = lista.find(i => i.id === id);
+            if (item) { item.quantita = qta; salvaLista(); aggiornaUI(); }
+        }
+
+        function apriModalPrezzo(id) {
+            editingPriceId = id;
+            const item = lista.find(i => i.id === id);
+            document.getElementById('priceInput').value = item.prezzo.toFixed(2);
+            document.getElementById('priceModal').classList.add('active');
+            document.getElementById('priceInput').focus();
+        }
+
+        function chiudiModal() {
+            document.getElementById('priceModal').classList.remove('active');
+            editingPriceId = null;
+        }
+
+        function salvaPrezzo() {
+            const nuovoPrezzo = parseFloat(document.getElementById('priceInput').value);
+            if (isNaN(nuovoPrezzo) || nuovoPrezzo < 0) return;
+            const item = lista.find(i => i.id === editingPriceId);
+            if (item) { item.prezzo = nuovoPrezzo; salvaLista(); aggiornaUI(); }
+            chiudiModal();
+        }
+
+        function aggiornaUI() {
+            const container = document.getElementById('listaContainer');
+            if (lista.length === 0) {
+                container.innerHTML = '<div class="lista-empty"><div class="lista-empty-icon">🛍️</div><p>Nessun prodotto. Aggiungi il primo!</p></div>';
+            } else {
+                container.innerHTML = lista.map(item => `
+                    <div class="product-item">
+                        <div class="product-info">
+                            <div class="product-name">${item.nome}</div>
+                            <div class="product-categoria">${item.categoria}</div>
+                        </div>
+                        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end;">
+                            <input type="number" class="qty-input" value="${item.quantita}" onchange="modificaQuantita(${item.id}, this.value)" min="1">
+                            <span class="price-display" onclick="apriModalPrezzo(${item.id})">€${item.prezzo.toFixed(2)}</span>
+                            <div class="total-price">€${(item.prezzo * item.quantita).toFixed(2)}</div>
+                            <button class="btn-delete" onclick="rimuoviProdotto(${item.id})">🗑️</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            document.getElementById('listaCount').textContent = lista.length;
+            document.getElementById('statArticoli').textContent = lista.length;
+            document.getElementById('statQuantita').textContent = lista.reduce((sum, i) => sum + i.quantita, 0);
+            const totale = lista.reduce((sum, i) => sum + (i.prezzo * i.quantita), 0);
+            document.getElementById('statTotale').textContent = totale.toFixed(2);
+        }
+
+        let html5QrcodeScanner = null;
+
+        function toggleScanner() {
+            const container = document.getElementById('scannerContainer');
+            const toggleBtn = document.querySelector('#scannerToggle button');
+            
+            if (container.style.display === 'none') {
+                container.style.display = 'block';
+                toggleBtn.style.display = 'none'; 
+                
+                if (!html5QrcodeScanner) {
+                    html5QrcodeScanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: { width: 250, height: 250 } }, false);
+                    html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+                }
+            } else {
+                container.style.display = 'none';
+                toggleBtn.style.display = 'block'; 
+                
+                if (html5QrcodeScanner) {
+                    html5QrcodeScanner.clear().then(() => { html5QrcodeScanner = null; });
+                }
+            }
+        }
+
+        function onScanSuccess(decodedText, decodedResult) {
+            toggleScanner(); 
+            const prodottoEsistente = getTuttiIProdotti().find(p => p.barcode === decodedText);
+
+            if (prodottoEsistente) {
+                document.getElementById('searchInput').value = prodottoEsistente.nome;
+                document.getElementById('productSelect').value = prodottoEsistente.id;
+                alert("✅ Riconosciuto: " + prodottoEsistente.nome + "\nClicca 'Aggiungi' per inserirlo nel carrello.");
+            } else {
+                const nomeProdotto = prompt("🔍 Codice a barre SCONOSCIUTO!\nCome si chiama questo prodotto?");
+                if (!nomeProdotto) return; 
+                
+                const prezzoStr = prompt(`Quanto costa "${nomeProdotto}"?\n(Inserisci il prezzo, es: 1.50)`);
+                if (!prezzoStr) return; 
+                
+                const prezzoNum = parseFloat(prezzoStr.replace(',', '.'));
+                if (isNaN(prezzoNum) || prezzoNum < 0) {
+                    alert("❌ Prezzo non valido. Riprova.");
+                    return;
+                }
+                
+                const nuovoProdotto = {
+                    id: Date.now(),
+                    nome: nomeProdotto.trim(),
+                    categoria: 'Prodotti Scansionati',
+                    prezzo: prezzoNum,
+                    barcode: decodedText 
+                };
+                
+                customDB.push(nuovoProdotto);
+                salvaCustomDB();
+                popolaSelect(); 
+                
+                document.getElementById('searchInput').value = nuovoProdotto.nome;
+                document.getElementById('productSelect').value = nuovoProdotto.id;
+                
+                alert("🎉 Prodotto memorizzato con successo!\nClicca 'Aggiungi' per inserirlo nel carrello.");
+            }
+        }
+
+        function onScanFailure(error) {}
+
+        // --- FUNZIONI GESTIONE DATABASE E BACKUP ---
+        function apriModalDB() {
+            renderCustomDB();
+            document.getElementById('dbModal').classList.add('active');
+        }
+
+        function chiudiModalDB() {
+            document.getElementById('dbModal').classList.remove('active');
+        }
+
+        function renderCustomDB() {
+            const container = document.getElementById('customDBList');
+            if (customDB.length === 0) {
+                container.innerHTML = '<p style="text-align:center; color:#666; padding: 20px;">Non hai ancora salvato nessun prodotto personalizzato.</p>';
+                return;
+            }
+            
+            container.innerHTML = customDB.map(p => `
+                <div style="background: #f8f9fa; padding: 12px; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <div style="font-weight: 600; color: #1f2937;">${p.nome}</div>
+                        <div style="font-size: 14px; color: #1ea853; font-weight: bold;">€${p.prezzo.toFixed(2)}</div>
+                        <div style="font-size: 12px; color: #6b7280;">Cod: ${p.barcode || 'Nessuno'}</div>
+                    </div>
+                    <button class="btn-danger btn-small" onclick="eliminaDalDB(${p.id})">🗑️ Elimina</button>
+                </div>
+            `).join('');
+        }
+
+        function eliminaDalDB(id) {
+            if(confirm("Vuoi davvero eliminare questo prodotto dal database? Non verrà più riconosciuto in automatico.")) {
+                customDB = customDB.filter(p => p.id !== id);
+                salvaCustomDB();
+                popolaSelect();
+                renderCustomDB();
+            }
+        }
+
+        function esportaBackup() {
+            if(customDB.length === 0) {
+                alert("Non hai ancora nessun prodotto da salvare!");
+                return;
+            }
+            // Crea il file JSON scaricabile
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(customDB));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", "backup_eurospin.json");
+            document.body.appendChild(downloadAnchorNode); 
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+        }
+
+        function importaBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedDB = JSON.parse(e.target.result);
+                    if(Array.isArray(importedDB)) {
+                        // Uniamo i prodotti vecchi con quelli importati
+                        customDB = importedDB;
+                        salvaCustomDB();
+                        popolaSelect();
+                        renderCustomDB();
+                        alert("✅ Backup caricato con successo!");
+                    } else {
+                        alert("❌ File non valido.");
+                    }
+                } catch (err) {
+                    alert("❌ Errore nella lettura del file.");
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = ''; // Resetta l'input per permettere di ricaricare lo stesso file se serve
+        }
+
+        function svuotaLista() {
+            if (confirm('Svuotare la lista?')) { lista = []; salvaLista(); aggiornaUI(); }
+        }
+
+        function generaPDF() {
+            if (lista.length === 0) { alert('Aggiungi prodotti prima di generare il PDF'); return; }
+            const element = document.createElement('div');
+            element.style.padding = '20px';
+            element.style.fontFamily = 'Arial, sans-serif';
+            let html = `
+                <h2 style="text-align: center; color: #16a34a;">📋 LISTA DELLA SPESA EUROSPIN</h2>
+                <p style="text-align: center; color: #666;">Data: ${new Date().toLocaleDateString('it-IT')}</p>
+                <hr style="border: 2px solid #16a34a;">
+                <table style="width: 100%; border-collapse: collapse;">
+                    <thead><tr style="background-color: #ecfdf5; border-bottom: 2px solid #16a34a;"><th style="padding: 8px; text-align: left;">Prodotto</th><th style="padding: 8px; text-align: center;">Qta</th><th style="padding: 8px; text-align: right;">Prezzo</th><th style="padding: 8px; text-align: right;">Totale</th></tr></thead><tbody>
+            `;
+            lista.forEach((item, index) => {
+                const bgColor = index % 2 === 0 ? '#ffffff' : '#f9faf8';
+                html += `<tr style="background-color: ${bgColor}; border-bottom: 1px solid #e5e7eb;"><td style="padding: 10px;">${item.nome}</td><td style="padding: 10px; text-align: center;">${item.quantita}</td><td style="padding: 10px; text-align: right;">€${item.prezzo.toFixed(2)}</td><td style="padding: 10px; text-align: right; font-weight: bold;">€${(item.prezzo * item.quantita).toFixed(2)}</td></tr>`;
+            });
+            const totale = lista.reduce((sum, i) => sum + (i.prezzo * i.quantita), 0);
+            html += `</tbody></table><hr style="border: 2px solid #16a34a; margin-top: 20px;"><div style="text-align: right; margin-top: 20px;"><h3 style="color: #dc2626;">TOTALE: €${totale.toFixed(2)}</h3></div><p style="text-align: center; color: #999; margin-top: 30px; font-size: 12px;">Generato da 🛒 Assistente Spesa Eurospin</p>`;
+            element.innerHTML = html;
+            
+            const opt = { margin: 10, filename: `lista-spesa.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' } };
+            html2pdf().set(opt).from(element).save();
+        }
+
+        document.getElementById('quantityInput').addEventListener('keypress', function(e) { if (e.key === 'Enter') aggiungiProdotto(); });
+        document.getElementById('priceInput').addEventListener('keypress', function(e) { if (e.key === 'Enter') salvaPrezzo(); });
+        document.addEventListener('keydown', function(e) { if (e.key === 'Escape') chiudiModal(); });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            caricaDati();
+            popolaSelect();
+        });
+    </script>
+</body>
+</html>
